@@ -414,7 +414,7 @@ def run_inference():
     CODEBOOK_SIZE = 1024
 
     @torch.no_grad()
-    def synthesize(text: str, output_wav: str="output.wav"):
+    def synthesize(text: str, output_wav: str="/data/output.wav"):
         prompt = f"<|tts_start|>{text}<|audio_start|>"
         input_ids = tokenizer.encode(prompt, return_tensors="pt").to(DEVICE)
 
@@ -453,6 +453,7 @@ def run_inference():
         print(f"Saved synthesize speech to {output_wav}")
 
     synthesize("Hello, this is a fine-tuned neural text to speech model. ")
+    vol.commit()
 
 
 
