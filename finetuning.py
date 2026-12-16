@@ -91,7 +91,7 @@ def finetune_tts_model():
     CODEC_MODEL_ID = "facebook/encodec_24khz"
     FINETUNE_MODE = "qlora"
     OUTPUT_DIR = f"/data/tts-{FINETUNE_MODE}-checkpoints"
-    MAX_AUDIO_SECONDS = 10.0   # Cap sequence length for T4 VRAM safety
+    MAX_AUDIO_SECONDS = 20.0   # Cap sequence length for T4 VRAM safety
 
     DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
     IS_H100_OR_AMPERE= torch.cuda.is_available() and torch.cuda.get_device_capability(0)[0] >=8
@@ -344,7 +344,7 @@ def finetune_tts_model():
         per_device_eval_batch_size=1,
         gradient_accumulation_steps=16 if not IS_H100_OR_AMPERE else 8,
         learning_rate=2e-4 if FINETUNE_MODE != "full" else 3e-5,
-        num_train_epochs=3,
+        num_train_epochs=20,
         lr_scheduler_type="cosine",
         warmup_steps=0.05,  # Note: int(0.05 * 3) evaluated to 0 warmup steps!
         logging_steps=10,
@@ -459,8 +459,8 @@ def run_inference():
 
 @app.local_entrypoint()
 def main(preset: str="a10g"):
-    # fn = finetune_tts_model.with_options(**PRESET[preset])
-    fn = run_inference.with_options(**PRESET[preset])
+    fn = finetune_tts_model.with_options(**PRESET[preset])
+    # fn = run_inference.with_options(**PRESET[preset])
     fn.remote() # call remote function
 
 
