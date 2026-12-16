@@ -197,7 +197,7 @@ def train(config: Config):
     )
 
     # Custo data collator handles batching of variable length audio sequence
-    data_collator = DataCollatorSpeechSeq2SeqWithPadding(
+    data_collator = DataCollatorSpeechSeq2SeqWithPadding(  # type: ignore
         processor=processor,
         decoder_start_token_id=model.config.decoder_start_token_id,
     )
@@ -214,15 +214,15 @@ def train(config: Config):
         processing_class=feature_extractor,
         data_collator=data_collator,
         compute_metrics= functools.partial(
-            compute_metrics,
+            compute_metrics,  # type: ignore
             tokenizer=tokenizer,
             normalizer=normalizer,
-            metric=metric,
+            metric=metrics,
         )
     )
 
     print("Running evals before training to establish a baseline")
-    metrics= trainer..evaluate(
+    metrics= trainer.evaluate(
         metric_key_prefix="baseline",
         max_length=training_args.generation_max_length,
         num_beams=training_args.generation_num_beams,
