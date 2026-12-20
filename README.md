@@ -123,7 +123,9 @@ modal run cloud/modal_app.py --task inference --preset economy --text "Hello fro
 
 # Running full evaluation
 modal run cloud/modal_app.py --task evaluate --preset balanced --split validation
- 
+
+# evaluation 
+modal volume get spark-tts-finetuning outputs/evaluation/metrics.yaml ./evaluation-metrics.yaml 
 ```
 
 Use `--skip-inference` to omit training's sample generation, `--resume none` to
