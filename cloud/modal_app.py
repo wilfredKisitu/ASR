@@ -30,13 +30,17 @@ volume = modal.Volume.from_name(
 image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("git", "ffmpeg", "libsndfile1")
-    .pip_install(
-        "torch",
-        "torchaudio",
-        index_url="https://download.pytorch.org/whl/cu128",
-        extra_index_url="https://pypi.org/simple",
+    .add_local_file(
+        str(PROJECT_ROOT / "cloud/torch-constraints.txt"),
+        remote_path="/tmp/torch-constraints.txt",
+        copy=True,
     )
-    .pip_install_from_requirements(str(PROJECT_ROOT / "requirements.txt"))
+    .pip_install_from_requirements(
+        str(PROJECT_ROOT / "requirements.txt"),
+        extra_options="--constraint /tmp/torch-constraints.txt",
+        index_url="https://pypi.org/simple",
+        extra_index_url="https://download.pytorch.org/whl/cu128",
+    )
     .add_local_dir(str(PROJECT_ROOT / "src"), remote_path=str(REMOTE_ROOT / "src"))
     .add_local_dir(str(PROJECT_ROOT / "configs"), remote_path=str(REMOTE_CONFIGS))
 )
@@ -61,6 +65,7 @@ def _run_task(
 
     from spark_tts.core.model_loader import (
         add_spark_source_to_path,
+        download_model_snapshot,
         load_finetuned_llm,
         load_llm,
         prepare_spark_source,
@@ -88,6 +93,7 @@ def _run_task(
 
     prepare_spark_source(paths.spark_source, app_config.model.source_repository)
     add_spark_source_to_path(paths.spark_source)
+    download_model_snapshot(app_config.model.repository, paths.model_cache)
     audio_tokenizer, normalize = load_bicodec(paths.model_cache)
     if task == "train":
         set_seed(app_config.training.seed)
@@ -95,6 +101,7 @@ def _run_task(
             app_config.model.repository,
             paths.model_cache,
             app_config.model.sequence_length,
+            download_snapshot=False,
         )
     else:
         model, tokenizer = load_finetuned_llm(
@@ -225,70 +232,11 @@ def _remote_runner(
 
 
 @app.function(
-    name="run_economy",
     image=image,
-    gpu=GPU_PRESETS["economy"],
     volumes={str(REMOTE_DATA): volume},
     timeout=24 * 60 * 60,
 )
-def run_economy(
-    task: str,
-    config: str,
-    text: str,
-    split: str,
-    resume: str,
-    skip_inference: bool,
-    max_new_audio_tokens: int | None,
-) -> str:
-    return _remote_runner(task, config, text, split, resume, skip_inference, max_new_audio_tokens)
-
-
-@app.function(
-    name="run_balanced",
-    image=image,
-    gpu=GPU_PRESETS["balanced"],
-    volumes={str(REMOTE_DATA): volume},
-    timeout=24 * 60 * 60,
-)
-def run_balanced(
-    task: str,
-    config: str,
-    text: str,
-    split: str,
-    resume: str,
-    skip_inference: bool,
-    max_new_audio_tokens: int | None,
-) -> str:
-    return _remote_runner(task, config, text, split, resume, skip_inference, max_new_audio_tokens)
-
-
-@app.function(
-    name="run_training",
-    image=image,
-    gpu=GPU_PRESETS["training"],
-    volumes={str(REMOTE_DATA): volume},
-    timeout=24 * 60 * 60,
-)
-def run_training(
-    task: str,
-    config: str,
-    text: str,
-    split: str,
-    resume: str,
-    skip_inference: bool,
-    max_new_audio_tokens: int | None,
-) -> str:
-    return _remote_runner(task, config, text, split, resume, skip_inference, max_new_audio_tokens)
-
-
-@app.function(
-    name="run_fast",
-    image=image,
-    gpu=GPU_PRESETS["fast"],
-    volumes={str(REMOTE_DATA): volume},
-    timeout=24 * 60 * 60,
-)
-def run_fast(
+def train(
     task: str,
     config: str,
     text: str,
@@ -311,17 +259,11 @@ def main(
     skip_inference: bool = False,
     max_new_audio_tokens: int | None = None,
 ) -> None:
-    """Run one operation, selecting a Modal GPU preset."""
-    runners = {
-        "economy": run_economy,
-        "balanced": run_balanced,
-        "training": run_training,
-        "fast": run_fast,
-    }
+    """Run one operation on a Modal GPU selected from the named presets."""
     if task not in {"train", "evaluate", "inference"}:
         raise ValueError("task must be one of: train, evaluate, inference")
-    if preset not in runners:
-        raise ValueError(f"Unknown preset {preset!r}; choose from {', '.join(runners)}")
+    if preset not in GPU_PRESETS:
+        raise ValueError(f"Unknown preset {preset!r}; choose from {', '.join(GPU_PRESETS)}")
     if task == "inference" and not text.strip():
         raise ValueError("Pass --text when task is inference.")
 
@@ -335,7 +277,7 @@ def main(
     if not config_path.is_file():
         raise FileNotFoundError(f"Config file does not exist: {config_path}")
 
-    result = runners[preset].remote(
+    result = train.with_options(gpu=GPU_PRESETS[preset]).remote(
         task=task,
         config=config_arg,
         text=text,

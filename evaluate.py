@@ -8,7 +8,11 @@ import sys
 PROJECT_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from spark_tts.core.model_loader import add_spark_source_to_path, load_finetuned_llm
+from spark_tts.core.model_loader import (
+    add_spark_source_to_path,
+    download_model_snapshot,
+    load_finetuned_llm,
+)
 from spark_tts.core.tokenizer_loader import load_bicodec
 from spark_tts.data.dataset_loader import prepare_dataset
 from spark_tts.evaluation.evaluator import evaluate_model
@@ -32,9 +36,10 @@ def main() -> None:
     setup_logging(paths.logs / "evaluation.log")
     add_spark_source_to_path(paths.spark_source)
 
+    download_model_snapshot(config.model.repository, paths.model_cache)
+    audio_tokenizer, normalize = load_bicodec(paths.model_cache)
     model_dir = Path(args.model_dir).expanduser().resolve() if args.model_dir else paths.finetuned_model
     model, tokenizer = load_finetuned_llm(model_dir, config.model.sequence_length)
-    audio_tokenizer, normalize = load_bicodec(paths.model_cache)
     dataset = prepare_dataset(
         audio_tokenizer,
         normalize,

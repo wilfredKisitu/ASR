@@ -25,13 +25,19 @@ def prepare_spark_source(source_dir: Path, repository_url: str) -> None:
     )
 
 
+def download_model_snapshot(model_repo: str, model_dir: Path) -> None:
+    logger.info("Downloading model snapshot from %s...", model_repo)
+    snapshot_download(repo_id=model_repo, local_dir=str(model_dir))
+
+
 def load_llm(
     model_repo: str,
     model_dir: Path,
     max_seq_length: int,
+    download_snapshot: bool = True,
 ) -> tuple[Any, Any]:
-    logger.info("Downloading model snapshot from %s...", model_repo)
-    snapshot_download(repo_id=model_repo, local_dir=str(model_dir))
+    if download_snapshot:
+        download_model_snapshot(model_repo, model_dir)
     logger.info("Loading Spark-TTS LLM...")
     return FastModel.from_pretrained(
         model_name=str(model_dir / "LLM"),

@@ -8,7 +8,11 @@ import sys
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from spark_tts.core.model_loader import add_spark_source_to_path, prepare_spark_source
+from spark_tts.core.model_loader import (
+    add_spark_source_to_path,
+    download_model_snapshot,
+    prepare_spark_source,
+)
 from spark_tts.core.tokenizer_loader import load_bicodec
 from spark_tts.data.dataset_loader import prepare_dataset
 from spark_tts.training.training_config import ProjectPaths, load_config
@@ -25,6 +29,7 @@ def main() -> None:
     paths.create_directories()
     prepare_spark_source(paths.spark_source, config.model.source_repository)
     add_spark_source_to_path(paths.spark_source)
+    download_model_snapshot(config.model.repository, paths.model_cache)
     audio_tokenizer, normalize = load_bicodec(paths.model_cache)
     dataset = prepare_dataset(
         audio_tokenizer,

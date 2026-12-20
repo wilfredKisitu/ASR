@@ -12,7 +12,12 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 import torch
 
-from spark_tts.core.model_loader import add_spark_source_to_path, load_llm, prepare_spark_source
+from spark_tts.core.model_loader import (
+    add_spark_source_to_path,
+    download_model_snapshot,
+    load_llm,
+    prepare_spark_source,
+)
 from spark_tts.core.tokenizer_loader import load_bicodec
 from spark_tts.data.dataset_loader import prepare_dataset
 from spark_tts.inference.audio_export import save_audio
@@ -55,11 +60,13 @@ def main() -> None:
 
     prepare_spark_source(paths.spark_source, config.model.source_repository)
     add_spark_source_to_path(paths.spark_source)
+    download_model_snapshot(config.model.repository, paths.model_cache)
     audio_tokenizer, normalize = load_bicodec(paths.model_cache)
     model, tokenizer = load_llm(
         config.model.repository,
         paths.model_cache,
         config.model.sequence_length,
+        download_snapshot=False,
     )
     dataset = prepare_dataset(
         audio_tokenizer,

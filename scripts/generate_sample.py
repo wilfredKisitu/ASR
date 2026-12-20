@@ -8,7 +8,11 @@ import sys
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from spark_tts.core.model_loader import add_spark_source_to_path, load_finetuned_llm
+from spark_tts.core.model_loader import (
+    add_spark_source_to_path,
+    download_model_snapshot,
+    load_finetuned_llm,
+)
 from spark_tts.core.tokenizer_loader import load_bicodec
 from spark_tts.inference.audio_export import save_audio
 from spark_tts.inference.generator import generate_speech_from_text
@@ -24,11 +28,12 @@ def main() -> None:
     config = load_config(args.config)
     paths = ProjectPaths(config.paths)
     add_spark_source_to_path(paths.spark_source)
+    download_model_snapshot(config.model.repository, paths.model_cache)
+    audio_tokenizer, _ = load_bicodec(paths.model_cache)
     model, tokenizer = load_finetuned_llm(paths.finetuned_model, config.model.sequence_length)
     from unsloth import FastModel
 
     FastModel.for_inference(model)
-    audio_tokenizer, _ = load_bicodec(paths.model_cache)
     waveform = generate_speech_from_text(
         args.text or config.inference.sample_text,
         model,

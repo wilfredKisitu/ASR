@@ -8,9 +8,8 @@ import sys
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from spark_tts.core.model_loader import prepare_spark_source
+from spark_tts.core.model_loader import download_model_snapshot, prepare_spark_source
 from spark_tts.training.training_config import ProjectPaths, load_config
-from huggingface_hub import snapshot_download
 
 
 def main() -> None:
@@ -20,7 +19,7 @@ def main() -> None:
     config = load_config(args.config)
     paths = ProjectPaths(config.paths)
     paths.create_directories()
-    snapshot_download(repo_id=config.model.repository, local_dir=str(paths.model_cache))
+    download_model_snapshot(config.model.repository, paths.model_cache)
     prepare_spark_source(paths.spark_source, config.model.source_repository)
 
 

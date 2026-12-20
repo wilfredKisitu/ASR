@@ -3,8 +3,14 @@
 `modal_app.py` runs the existing `spark_tts` package modules in a Modal
 container. It does not duplicate model, dataset, training, evaluation, or
 inference logic. The app builds an image from the repository's existing
-`requirements.txt` and `src/`, installs CUDA 12.8 PyTorch/torchaudio wheels,
-attaches a persistent Modal Volume, and selects the GPU preset locally.
+`requirements.txt` and `src/`, and pins the CUDA 12.8 stack to PyTorch
+2.11.0, Torchvision 0.26.0, torchaudio 2.11.0, and torchcodec 0.11.1. These
+matching versions are constrained during dependency resolution to prevent
+Unsloth or another dependency from selecting incompatible Torch/CUDA packages.
+The requirements also install `soxr` (needed by Spark-TTS), `librosa` and
+`soundfile` (Hugging Face audio decoding), and PyAV (an audio decoder fallback).
+The app attaches a persistent Modal Volume and selects the GPU preset locally
+with `train.with_options(gpu=...)`.
 
 ## Install and authenticate
 
