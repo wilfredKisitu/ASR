@@ -78,6 +78,54 @@ python scripts/prepare_dataset.py --split train
 python scripts/generate_sample.py
 ```
 
+## Run in the cloud with Modal
+
+Use the Modal app when you want training, evaluation, or inference to run on a
+remote GPU. From the repository root, install the Modal CLI and authenticate:
+
+```bash
+python -m pip install -r cloud/requirements-modal.txt
+modal setup
+```
+
+Modal requires an account and payment method for GPU functions. The first run
+creates a persistent Volume named `spark-tts-finetuning`; model downloads,
+checkpoints, Hugging Face caches, logs, metrics, and generated audio are stored
+there.
+
+Choose a GPU preset for the workload:
+
+| Preset | Modal GPU | Recommended use |
+| --- | --- | --- |
+| `economy` | T4 | Inference or small smoke tests |
+| `balanced` | L40S | Inference and evaluation |
+| `training` | A100-80GB | Default full fine-tuning configuration |
+| `fast` | H100 | Faster high-memory workloads |
+
+These are GPU selections, not guarantees against out-of-memory errors.
+Availability and pricing depend on your Modal account and region.
+
+Run training, resume training, evaluate, or generate speech:
+
+```bash
+# Train and generate the configured sample
+modal run cloud/modal_app.py --task train --preset training
+
+# Resume from the latest saved checkpoint
+modal run cloud/modal_app.py --task train --preset training --resume auto
+
+# Evaluate the configured validation split
+modal run cloud/modal_app.py --task evaluate --preset balanced --split validation
+
+# Generate audio from the fine-tuned model
+modal run cloud/modal_app.py --task inference --preset economy --text "Hello from Spark-TTS."
+```
+
+Use `--skip-inference` to omit training's sample generation, `--resume none` to
+start a new run without deleting old checkpoints, or `--config` to select a
+different YAML configuration under `configs/`. See [`cloud/README.md`](cloud/README.md)
+for details on storage, presets, and additional options.
+
 Run focused tests with:
 
 ```bash
