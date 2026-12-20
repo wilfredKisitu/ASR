@@ -59,6 +59,8 @@ def _run_task(
 ) -> str:
     os.environ["OUTPUT_ROOT"] = str(REMOTE_DATA)
     os.environ["HF_HOME"] = str(REMOTE_DATA / ".cache" / "huggingface")
+    os.environ["UNSLOTH_COMPILE_DISABLE"] = "1"
+    os.environ["UNSLOTH_DISABLE_FAST_GENERATION"] = "1"
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     os.environ.setdefault("HF_HUB_ENABLE_HF_TRANSFER", "1")
     sys.path.insert(0, str(REMOTE_ROOT / "src"))

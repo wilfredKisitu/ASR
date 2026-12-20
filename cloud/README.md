@@ -95,6 +95,9 @@ container filesystem.
   files; expect startup time and storage use.
 - Spark-TTS source is cloned into the persistent Volume by the existing model
   loader utility.
+- The Modal worker disables Unsloth compilation and fast generation to avoid
+  the CUDA `index_copy_` device-side assertion seen during generated samples.
+  Generation may be slower as a result.
 - Do not run two training jobs against this same Volume simultaneously.
 - Review Modal GPU pricing and delete the Volume when its data is no longer
   needed.
