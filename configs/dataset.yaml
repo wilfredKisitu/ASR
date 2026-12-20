@@ -1,0 +1,5 @@
+repository: google/WaxalNLP
+name: swa_tts
+train_split: train
+evaluation_split: validation
+num_proc: 1

@@ -1,0 +1,19 @@
+# Install a CUDA-compatible PyTorch/torchaudio pair for your machine first.
+# Unsloth publishes platform-specific install guidance; see README.md.
+numpy
+torchaudio
+soundfile
+datasets>=3.4.1,<4.0.0
+huggingface_hub>=0.34.0
+transformers==4.56.2
+trl==0.22.2
+omegaconf
+pytest>=8.0
+einx
+torchcodec
+sentencepiece
+protobuf
+accelerate
+bitsandbytes
+peft
+unsloth

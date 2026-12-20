@@ -1,0 +1,46 @@
+{
+  "model": {
+    "repository": "unsloth/Spark-TTS-0.5B",
+    "sequence_length": 2048,
+    "source_repository": "https://github.com/SparkAudio/Spark-TTS"
+  },
+  "dataset": {
+    "repository": "google/WaxalNLP",
+    "name": "swa_tts",
+    "train_split": "train",
+    "evaluation_split": "validation",
+    "num_proc": 1
+  },
+  "training": {
+    "batch_size": 2,
+    "gradient_accumulation_steps": 4,
+    "warmup_steps": 5,
+    "max_steps": 60,
+    "learning_rate": 0.0002,
+    "fp16": false,
+    "bf16": false,
+    "logging_steps": 1,
+    "save_steps": 10,
+    "optimizer": "adamw_8bit",
+    "weight_decay": 0.001,
+    "scheduler": "linear",
+    "seed": 3407,
+    "save_total_limit": 3
+  },
+  "inference": {
+    "temperature": 0.8,
+    "top_k": 50,
+    "top_p": 1.0,
+    "max_new_audio_tokens": 2048,
+    "sample_text": "Hey there my name is Elise, <giggles> and I'm a speech generation model that can sound like a person."
+  },
+  "paths": {
+    "output_root": ".",
+    "model_cache": "models/Spark-TTS-0.5B",
+    "spark_source": "external/Spark-TTS",
+    "checkpoints": "checkpoints",
+    "outputs": "outputs",
+    "logs": "logs",
+    "finetuned_model": "checkpoints/latest/model"
+  }
+}

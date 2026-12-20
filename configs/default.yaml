@@ -1,0 +1,14 @@
+defaults:
+  - model
+  - dataset
+  - training
+  - inference
+
+paths:
+  output_root: .
+  model_cache: models/Spark-TTS-0.5B
+  spark_source: external/Spark-TTS
+  checkpoints: checkpoints
+  outputs: outputs
+  logs: logs
+  finetuned_model: checkpoints/latest/model

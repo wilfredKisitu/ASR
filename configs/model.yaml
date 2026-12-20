@@ -1,0 +1,3 @@
+repository: unsloth/Spark-TTS-0.5B
+sequence_length: 2048
+source_repository: https://github.com/SparkAudio/Spark-TTS
