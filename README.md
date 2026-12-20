@@ -55,6 +55,7 @@ Useful training options:
 python train.py --resume none --skip-inference
 python train.py --resume checkpoints/latest/checkpoint-20
 python train.py --inference-text "Hello from Spark-TTS."
+
 ```
 
 Standalone generation from the exported model:
@@ -119,12 +120,34 @@ modal run cloud/modal_app.py --task evaluate --preset balanced --split validatio
 
 # Generate audio from the fine-tuned model
 modal run cloud/modal_app.py --task inference --preset economy --text "Hello from Spark-TTS."
+
+# Running full evaluation
+modal run cloud/modal_app.py --task evaluate --preset balanced --split validation
+ 
 ```
 
 Use `--skip-inference` to omit training's sample generation, `--resume none` to
 start a new run without deleting old checkpoints, or `--config` to select a
 different YAML configuration under `configs/`. See [`cloud/README.md`](cloud/README.md)
 for details on storage, presets, and additional options.
+
+## Evaluation results
+
+The downloaded evaluation report is [`evaluation-metrics.yaml`](evaluation-metrics.yaml).
+The report contains the following validation metrics:
+
+| Metric | Value |
+| --- | ---: |
+| Evaluation loss | 5.762566089630127 |
+| Model preparation time | 0.0048 seconds |
+| Evaluation runtime | 4.3517 seconds |
+| Evaluation throughput | 44.121 samples/second |
+| Evaluation throughput | 11.03 steps/second |
+
+The evaluation recorded an average loss of **5.762566** over the validation
+run, with **44.121 samples evaluated per second**. These values describe one
+downloaded evaluation report and do not establish a comparison against a
+baseline or another checkpoint.
 
 Run focused tests with:
 

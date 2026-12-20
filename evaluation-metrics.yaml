@@ -1,0 +1,5 @@
+eval_loss: 5.762566089630127
+eval_model_preparation_time: 0.0048
+eval_runtime: 4.3517
+eval_samples_per_second: 44.121
+eval_steps_per_second: 11.03
