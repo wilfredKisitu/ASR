@@ -1,7 +1,7 @@
 {
   "model": {
     "repository": "unsloth/Spark-TTS-0.5B",
-    "sequence_length": 2048,
+    "sequence_length": 1024,
     "source_repository": "https://github.com/SparkAudio/Spark-TTS"
   },
   "dataset": {
@@ -12,20 +12,20 @@
     "num_proc": 1
   },
   "training": {
-    "batch_size": 2,
-    "gradient_accumulation_steps": 4,
+    "batch_size": 1,
+    "gradient_accumulation_steps": 8,
     "warmup_steps": 5,
     "max_steps": 60,
     "learning_rate": 0.0002,
     "fp16": false,
     "bf16": false,
     "logging_steps": 1,
-    "save_steps": 10,
+    "save_steps": 1,
     "optimizer": "adamw_8bit",
     "weight_decay": 0.001,
     "scheduler": "linear",
     "seed": 3407,
-    "save_total_limit": 3
+    "save_total_limit": null
   },
   "inference": {
     "temperature": 0.8,

@@ -35,26 +35,44 @@ def load_llm(
     model_dir: Path,
     max_seq_length: int,
     download_snapshot: bool = True,
+    full_finetuning: bool = True,
+    load_in_4bit: bool = False,
+    use_lora: bool = False,
 ) -> tuple[Any, Any]:
     if download_snapshot:
         download_model_snapshot(model_repo, model_dir)
     logger.info("Loading Spark-TTS LLM...")
-    return FastModel.from_pretrained(
-        model_name=str(model_dir / "LLM"),
+    llm_dir = model_dir / "LLM"
+    model_name = llm_dir if llm_dir.is_dir() else model_dir
+    dtype = torch.bfloat16 if torch.cuda.is_available() else torch.float32
+    model, tokenizer = FastModel.from_pretrained(
+        model_name=str(model_name),
         max_seq_length=max_seq_length,
-        dtype=torch.float32,
-        full_finetuning=True,
-        load_in_4bit=False,
+        dtype=dtype,
+        full_finetuning=full_finetuning,
+        load_in_4bit=load_in_4bit,
     )
+    if use_lora:
+        model = FastModel.get_peft_model(
+            model,
+            r=16,
+            lora_alpha=16,
+            lora_dropout=0,
+            bias="none",
+            random_state=3407,
+            use_gradient_checkpointing="unsloth",
+        )
+    return model, tokenizer
 
 
 def load_finetuned_llm(model_dir: Path, max_seq_length: int) -> tuple[Any, Any]:
     if not model_dir.is_dir():
         raise FileNotFoundError(f"Fine-tuned model directory does not exist: {model_dir}")
+    dtype = torch.bfloat16 if torch.cuda.is_available() else torch.float32
     return FastModel.from_pretrained(
         model_name=str(model_dir),
         max_seq_length=max_seq_length,
-        dtype=torch.float32,
+        dtype=dtype,
         full_finetuning=True,
         load_in_4bit=False,
     )

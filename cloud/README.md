@@ -36,7 +36,7 @@ All presets can run each task; the recommended fit differs:
 | `economy` | T4 | Inference or small smoke tests; least GPU memory |
 | `balanced` | L40S | Inference and evaluation with more memory/performance |
 | `training` | A100-80GB | Recommended starting point for the default full fine-tune |
-| `fast` | H100 | Faster high-memory runs when available in your Modal region |
+| `fast` | H200 | 141 GB GPU for the largest matrix models |
 
 These are hardware selections, not guarantees against out-of-memory errors.
 The default is full fine-tuning, so use `training` for the supplied settings.
@@ -74,6 +74,17 @@ Generate speech from the exported model:
 
 ```bash
 modal run cloud/modal_app.py --task inference --preset economy --text "Hello from Spark-TTS."
+```
+
+Train and evaluate every model in `configs/model_matrix.yaml`, keeping a
+separate snapshot, checkpoint set, export, and metrics report for each:
+
+```bash
+modal run cloud/modal_app.py \
+  --task matrix \
+  --config configs/default.yaml \
+  --matrix-config configs/model_matrix.yaml \
+  --split validation
 ```
 
 Choose another project configuration by placing the YAML file inside

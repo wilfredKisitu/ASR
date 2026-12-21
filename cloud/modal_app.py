@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import os
+import re
+from dataclasses import replace
 from pathlib import Path
 import sys
 
@@ -18,8 +20,10 @@ GPU_PRESETS = {
     "economy": "T4",
     "balanced": "L40S",
     "training": "A100-80GB",
-    "fast": "H100",
+    "fast": "H200",
 }
+
+MODEL_MATRIX_PATH = PROJECT_ROOT / "configs/model_matrix.yaml"
 
 volume = modal.Volume.from_name(
     "spark-tts-finetuning",
@@ -56,11 +60,14 @@ def _run_task(
     resume: str,
     skip_inference: bool,
     max_new_audio_tokens: int | None,
+    model_repo: str | None = None,
 ) -> str:
     os.environ["OUTPUT_ROOT"] = str(REMOTE_DATA)
     os.environ["HF_HOME"] = str(REMOTE_DATA / ".cache" / "huggingface")
     os.environ["UNSLOTH_COMPILE_DISABLE"] = "1"
     os.environ["UNSLOTH_DISABLE_FAST_GENERATION"] = "1"
+    os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+    os.environ.setdefault("CUDA_MODULE_LOADING", "LAZY")
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     os.environ.setdefault("HF_HUB_ENABLE_HF_TRANSFER", "1")
     sys.path.insert(0, str(REMOTE_ROOT / "src"))
@@ -89,21 +96,52 @@ def _run_task(
         raise FileNotFoundError(f"Modal config file does not exist: {config_path}")
 
     app_config = load_config(config_path)
+    model_cache_dir: Path
+    base_model_dir: Path
+    if model_repo:
+        slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", model_repo).strip("-")
+        model_cache_dir = REMOTE_DATA / "models" / slug
+        base_model_dir = REMOTE_DATA / "models" / "Spark-TTS-0.5B"
+        app_config.paths = replace(
+            app_config.paths,
+            output_root=str(REMOTE_DATA),
+            model_cache=f"models/{slug}",
+            checkpoints=f"checkpoints/{slug}",
+            outputs=f"outputs/{slug}",
+            logs=f"logs/{slug}",
+            finetuned_model=f"checkpoints/{slug}/model",
+        )
+        app_config.model.repository = model_repo
+    else:
+        model_cache_dir = REMOTE_DATA / "models" / "Spark-TTS-0.5B"
+        base_model_dir = model_cache_dir
+
     paths = ProjectPaths(app_config.paths)
     paths.create_directories()
     setup_logging(paths.logs / f"{task}.log")
 
     prepare_spark_source(paths.spark_source, app_config.model.source_repository)
     add_spark_source_to_path(paths.spark_source)
-    download_model_snapshot(app_config.model.repository, paths.model_cache)
-    audio_tokenizer, normalize = load_bicodec(paths.model_cache)
+    if model_repo:
+        download_model_snapshot(
+            "unsloth/Spark-TTS-0.5B",
+            base_model_dir,
+        )
+        download_model_snapshot(model_repo, model_cache_dir)
+    else:
+        download_model_snapshot(app_config.model.repository, model_cache_dir)
+    audio_tokenizer, normalize = load_bicodec(base_model_dir)
     if task == "train":
         set_seed(app_config.training.seed)
+        is_70b = model_repo is not None and "70B" in model_repo.upper()
         model, tokenizer = load_llm(
-            app_config.model.repository,
-            paths.model_cache,
+            model_repo or app_config.model.repository,
+            model_cache_dir,
             app_config.model.sequence_length,
             download_snapshot=False,
+            full_finetuning=not is_70b,
+            load_in_4bit=is_70b,
+            use_lora=is_70b,
         )
     else:
         model, tokenizer = load_finetuned_llm(
@@ -218,6 +256,7 @@ def _remote_runner(
     resume: str,
     skip_inference: bool,
     max_new_audio_tokens: int | None,
+    model_repo: str | None = None,
 ) -> str:
     try:
         return _run_task(
@@ -228,6 +267,7 @@ def _remote_runner(
             resume,
             skip_inference,
             max_new_audio_tokens,
+            model_repo,
         )
     finally:
         volume.commit()
@@ -246,8 +286,18 @@ def train(
     resume: str,
     skip_inference: bool,
     max_new_audio_tokens: int | None,
+    model_repo: str | None = None,
 ) -> str:
-    return _remote_runner(task, config, text, split, resume, skip_inference, max_new_audio_tokens)
+    return _remote_runner(
+        task,
+        config,
+        text,
+        split,
+        resume,
+        skip_inference,
+        max_new_audio_tokens,
+        model_repo,
+    )
 
 
 @app.local_entrypoint()
@@ -255,6 +305,8 @@ def main(
     task: str = "train",
     preset: str = "training",
     config: str = "configs/default.yaml",
+    matrix_config: str = "configs/model_matrix.yaml",
+    model_repo: str = "",
     text: str = "",
     split: str = "",
     resume: str = "auto",
@@ -262,8 +314,8 @@ def main(
     max_new_audio_tokens: int | None = None,
 ) -> None:
     """Run one operation on a Modal GPU selected from the named presets."""
-    if task not in {"train", "evaluate", "inference"}:
-        raise ValueError("task must be one of: train, evaluate, inference")
+    if task not in {"train", "evaluate", "inference", "matrix"}:
+        raise ValueError("task must be one of: train, evaluate, inference, matrix")
     if preset not in GPU_PRESETS:
         raise ValueError(f"Unknown preset {preset!r}; choose from {', '.join(GPU_PRESETS)}")
     if task == "inference" and not text.strip():
@@ -279,6 +331,63 @@ def main(
     if not config_path.is_file():
         raise FileNotFoundError(f"Config file does not exist: {config_path}")
 
+    if task == "matrix":
+        matrix_path = Path(matrix_config).expanduser()
+        if not matrix_path.is_absolute():
+            matrix_path = PROJECT_ROOT / matrix_path
+        if not matrix_path.is_file():
+            raise FileNotFoundError(f"Model matrix config does not exist: {matrix_path}")
+        entries: list[dict[str, str]] = []
+        current: dict[str, str] | None = None
+        for line in matrix_path.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if stripped.startswith("- repository:"):
+                if current:
+                    entries.append(current)
+                current = {"repository": stripped.split(":", 1)[1].strip()}
+            elif current and stripped.startswith("preset:"):
+                current["preset"] = stripped.split(":", 1)[1].strip()
+        if current:
+            entries.append(current)
+        models = entries
+        if not models:
+            raise ValueError("Model matrix contains no models.")
+
+        for item in models:
+            repository = item["repository"]
+            model_preset = item.get("preset", "training")
+            if model_preset not in GPU_PRESETS:
+                raise ValueError(
+                    f"Unknown preset {model_preset!r} for {repository}; "
+                    f"choose from {', '.join(GPU_PRESETS)}"
+                )
+            runner = train.with_options(gpu=GPU_PRESETS[model_preset])
+            print(f"Training {repository} with preset {model_preset}")
+            training_result = runner.remote(
+                task="train",
+                config=config_arg,
+                text=text,
+                split=split,
+                resume=resume,
+                skip_inference=True,
+                max_new_audio_tokens=max_new_audio_tokens,
+                model_repo=repository,
+            )
+            print(training_result)
+            print(f"Evaluating {repository}")
+            evaluation_result = runner.remote(
+                task="evaluate",
+                config=config_arg,
+                text="",
+                split=split,
+                resume="none",
+                skip_inference=True,
+                max_new_audio_tokens=max_new_audio_tokens,
+                model_repo=repository,
+            )
+            print(evaluation_result)
+        return
+
     result = train.with_options(gpu=GPU_PRESETS[preset]).remote(
         task=task,
         config=config_arg,
@@ -287,5 +396,6 @@ def main(
         resume=resume,
         skip_inference=skip_inference,
         max_new_audio_tokens=max_new_audio_tokens,
+        model_repo=model_repo or None,
     )
     print(result)

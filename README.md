@@ -101,7 +101,7 @@ Choose a GPU preset for the workload:
 | `economy` | T4 | Inference or small smoke tests |
 | `balanced` | L40S | Inference and evaluation |
 | `training` | A100-80GB | Default full fine-tuning configuration |
-| `fast` | H100 | Faster high-memory workloads |
+| `fast` | H200 | 141 GB GPU for the largest matrix models |
 
 These are GPU selections, not guarantees against out-of-memory errors.
 Availability and pricing depend on your Modal account and region.
@@ -126,7 +126,60 @@ modal run cloud/modal_app.py --task evaluate --preset balanced --split validatio
 
 # evaluation 
 modal volume get spark-tts-finetuning outputs/evaluation/metrics.yaml ./evaluation-metrics.yaml 
+
+modal run cloud/modal_app.py \
+  --task matrix \
+  --config configs/default.yaml \
+  --matrix-config configs/model_matrix.yaml \
+  --split validation
 ```
+
+### Save every checkpoint
+
+The default cloud configuration now saves a Trainer checkpoint after every
+training step and keeps them without a retention limit:
+
+```yaml
+save_steps: 1
+save_total_limit: null
+```
+
+With the default `max_steps: 60`, this can create up to 60 checkpoint
+directories in the `spark-tts-finetuning` Volume. Each checkpoint is stored
+under `checkpoints/latest/checkpoint-N/`, while the completed full fine-tuned
+model and tokenizer are exported separately to `checkpoints/latest/model/`.
+Do not use this setting on a low-storage Volume if disk usage is a concern.
+
+### Train and evaluate the full model matrix
+
+Run every model listed in `configs/model_matrix.yaml` sequentially. Each model
+is trained with a separate checkpoint/export, then evaluated on the configured
+validation split:
+
+```bash
+modal run cloud/modal_app.py \
+  --task matrix \
+  --config configs/default.yaml \
+  --matrix-config configs/model_matrix.yaml \
+  --split validation
+```
+
+The matrix creates model-specific data under the persistent Volume:
+
+```text
+models/<model-slug>/                 downloaded model snapshot
+checkpoints/<model-slug>/latest/     checkpoints and final model
+outputs/<model-slug>/training_metrics/
+outputs/<model-slug>/evaluation/     evaluation metrics
+logs/<model-slug>/                   training and evaluation logs
+```
+
+The matrix uses the preset assigned to each model in `model_matrix.yaml`.
+The 70B model uses 4-bit loading and LoRA to reduce memory pressure. It uses
+the `fast` preset, currently an H200 with 141 GB GPU memory. Other matrix
+entries use BF16 where CUDA is available, batch size 1, gradient accumulation
+8, and a 1024-token sequence limit. GPU availability and cost depend on your
+Modal account and region.
 
 Use `--skip-inference` to omit training's sample generation, `--resume none` to
 start a new run without deleting old checkpoints, or `--config` to select a

@@ -11,7 +11,7 @@ from omegaconf import OmegaConf
 @dataclass
 class ModelConfig:
     repository: str = "unsloth/Spark-TTS-0.5B"
-    sequence_length: int = 2048
+    sequence_length: int = 1024
     source_repository: str = "https://github.com/SparkAudio/Spark-TTS"
 
 
@@ -26,20 +26,20 @@ class DatasetConfig:
 
 @dataclass
 class TrainingConfig:
-    batch_size: int = 2
-    gradient_accumulation_steps: int = 4
+    batch_size: int = 1
+    gradient_accumulation_steps: int = 8
     warmup_steps: int = 5
     max_steps: int = 60
     learning_rate: float = 2e-4
     fp16: bool = False
     bf16: bool = False
     logging_steps: int = 1
-    save_steps: int = 10
+    save_steps: int = 1
     optimizer: str = "adamw_8bit"
     weight_decay: float = 0.001
     scheduler: str = "linear"
     seed: int = 3407
-    save_total_limit: int = 3
+    save_total_limit: int | None = None
 
 
 @dataclass
