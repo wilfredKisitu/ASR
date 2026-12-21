@@ -70,6 +70,12 @@ Evaluate the configured validation split:
 modal run cloud/modal_app.py --task evaluate --preset balanced --split validation
 ```
 
+Evaluate the held-out test split after training:
+
+```bash
+modal run cloud/modal_app.py --task evaluate --preset balanced --split test
+```
+
 Generate speech from the exported model:
 
 ```bash

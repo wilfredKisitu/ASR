@@ -2,6 +2,7 @@ batch_size: 1
 gradient_accumulation_steps: 8
 warmup_steps: 5
 max_steps: 60
+eval_steps: 10
 learning_rate: 0.0002
 fp16: false
 bf16: false

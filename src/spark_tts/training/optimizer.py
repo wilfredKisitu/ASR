@@ -39,6 +39,12 @@ def make_sft_config(
         "remove_unused_columns": True,
     }
     params = inspect.signature(SFTConfig).parameters
+    if "eval_strategy" in params:
+        kwargs["eval_strategy"] = "steps"
+    elif "evaluation_strategy" in params:
+        kwargs["evaluation_strategy"] = "steps"
+    if "eval_steps" in params:
+        kwargs["eval_steps"] = config.eval_steps
     if "max_seq_length" in params:
         kwargs["max_seq_length"] = sequence_length
     elif "max_length" in params:

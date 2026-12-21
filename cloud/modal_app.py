@@ -157,6 +157,23 @@ def _run_task(
             app_config.dataset.name,
             app_config.dataset.train_split,
             app_config.dataset.num_proc,
+            source_split=app_config.dataset.train_split,
+            validation_fraction=app_config.dataset.validation_fraction,
+            test_fraction=app_config.dataset.test_fraction,
+            seed=app_config.training.seed,
+            offload_tokenizer=False,
+        )
+        evaluation_dataset = prepare_dataset(
+            audio_tokenizer,
+            normalize,
+            app_config.dataset.repository,
+            app_config.dataset.name,
+            app_config.dataset.evaluation_split,
+            app_config.dataset.num_proc,
+            source_split=app_config.dataset.train_split,
+            validation_fraction=app_config.dataset.validation_fraction,
+            test_fraction=app_config.dataset.test_fraction,
+            seed=app_config.training.seed,
         )
         trainer = train_model(
             model=model,
@@ -170,6 +187,7 @@ def _run_task(
             final_model_dir=paths.finetuned_model,
             final_metrics_path=paths.training_metrics / "training_metrics.json",
             resume=resume,
+            evaluation_dataset=evaluation_dataset,
         )
         if not skip_inference:
             from unsloth import FastModel
@@ -203,6 +221,10 @@ def _run_task(
             app_config.dataset.name,
             split or app_config.dataset.evaluation_split,
             app_config.dataset.num_proc,
+            source_split=app_config.dataset.train_split,
+            validation_fraction=app_config.dataset.validation_fraction,
+            test_fraction=app_config.dataset.test_fraction,
+            seed=app_config.training.seed,
         )
         metrics_path = paths.evaluation / "metrics.yaml"
         metrics = evaluate_model(

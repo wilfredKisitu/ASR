@@ -17,10 +17,12 @@ class ModelConfig:
 
 @dataclass
 class DatasetConfig:
-    repository: str = "google/WaxalNLP"
-    name: str = "swa_tts"
+    repository: str = "Bateesa/buaiir_voice_jap"
+    name: str | None = None
     train_split: str = "train"
     evaluation_split: str = "validation"
+    validation_fraction: float = 0.1
+    test_fraction: float = 0.1
     num_proc: int = 1
 
 
@@ -30,6 +32,7 @@ class TrainingConfig:
     gradient_accumulation_steps: int = 8
     warmup_steps: int = 5
     max_steps: int = 60
+    eval_steps: int = 10
     learning_rate: float = 2e-4
     fp16: bool = False
     bf16: bool = False

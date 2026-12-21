@@ -5,10 +5,12 @@
     "source_repository": "https://github.com/SparkAudio/Spark-TTS"
   },
   "dataset": {
-    "repository": "google/WaxalNLP",
-    "name": "swa_tts",
+    "repository": "Bateesa/buaiir_voice_jap",
+    "name": null,
     "train_split": "train",
     "evaluation_split": "validation",
+    "validation_fraction": 0.1,
+    "test_fraction": 0.1,
     "num_proc": 1
   },
   "training": {
@@ -16,6 +18,7 @@
     "gradient_accumulation_steps": 8,
     "warmup_steps": 5,
     "max_steps": 60,
+    "eval_steps": 10,
     "learning_rate": 0.0002,
     "fp16": false,
     "bf16": false,

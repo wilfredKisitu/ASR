@@ -38,6 +38,10 @@ def main() -> None:
         config.dataset.name,
         args.split or config.dataset.train_split,
         config.dataset.num_proc,
+        source_split=config.dataset.train_split,
+        validation_fraction=config.dataset.validation_fraction,
+        test_fraction=config.dataset.test_fraction,
+        seed=config.training.seed,
     )
     output = (
         Path(args.output).expanduser().resolve()

@@ -66,10 +66,18 @@ def train_model(
     final_model_dir: Path,
     final_metrics_path: Path,
     resume: str,
+    evaluation_dataset: Any | None = None,
 ) -> SFTTrainer:
     trainer = make_trainer(
-        model, tokenizer, dataset, config, sequence_length, output_dir,
-        logging_dir, metrics_path,
+        model,
+        tokenizer,
+        dataset,
+        config,
+        sequence_length,
+        output_dir,
+        logging_dir,
+        metrics_path,
+        evaluation_dataset=evaluation_dataset,
     )
     checkpoint = resolve_resume_checkpoint(resume, output_dir)
     logger.info(

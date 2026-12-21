@@ -75,6 +75,23 @@ def main() -> None:
         config.dataset.name,
         config.dataset.train_split,
         config.dataset.num_proc,
+        source_split=config.dataset.train_split,
+        validation_fraction=config.dataset.validation_fraction,
+        test_fraction=config.dataset.test_fraction,
+        seed=config.training.seed,
+        offload_tokenizer=False,
+    )
+    evaluation_dataset = prepare_dataset(
+        audio_tokenizer,
+        normalize,
+        config.dataset.repository,
+        config.dataset.name,
+        config.dataset.evaluation_split,
+        config.dataset.num_proc,
+        source_split=config.dataset.train_split,
+        validation_fraction=config.dataset.validation_fraction,
+        test_fraction=config.dataset.test_fraction,
+        seed=config.training.seed,
     )
     trainer = train_model(
         model=model,
@@ -88,6 +105,7 @@ def main() -> None:
         final_model_dir=paths.finetuned_model,
         final_metrics_path=paths.training_metrics / "training_metrics.json",
         resume=args.resume,
+        evaluation_dataset=evaluation_dataset,
     )
 
     if not args.skip_inference:

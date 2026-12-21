@@ -1,9 +1,12 @@
 # Spark-TTS fine-tuning
 
-This project fine-tunes `unsloth/Spark-TTS-0.5B` on the `google/WaxalNLP`
-`swa_tts` dataset, converting examples to Spark-TTS BiCodec tokens before TRL
-supervised fine-tuning. Training is configured for full fine-tuning rather than
-LoRA.
+This project fine-tunes `unsloth/Spark-TTS-0.5B` on the
+`Bateesa/buaiir_voice_jap` Japadhola speech dataset, converting examples to
+Spark-TTS BiCodec tokens before TRL supervised fine-tuning. Audio is decoded at
+16 kHz. Since the dataset publishes only a `train` split, the pipeline
+reproducibly partitions it into 80% train, 10% validation, and 10% test. Training
+uses validation for periodic evaluation; test evaluation is run separately.
+Training is configured for full fine-tuning rather than LoRA.
 
 ## Setup
 
@@ -29,6 +32,9 @@ instructions.
 other YAML files provide the model, dataset, training, and inference sections.
 `config.json` contains the complete default settings in JSON form. You can pass
 another full YAML or JSON file with `--config`.
+
+The split seed follows `training.seed`; adjust `validation_fraction` and
+`test_fraction` in `configs/dataset.yaml` to change the partition sizes.
 
 The original environment variables remain supported. Start from `.env.example`
 and export any values you want to override, for example:
@@ -64,11 +70,11 @@ Standalone generation from the exported model:
 python inference.py --text "Hello from Spark-TTS."
 ```
 
-Evaluate held-out SFT loss (the configured dataset must provide the selected
-evaluation split):
+Evaluate held-out SFT loss on validation (or explicitly on test):
 
 ```bash
 python evaluate.py --split validation
+python evaluate.py --split test
 ```
 
 Other utilities:
